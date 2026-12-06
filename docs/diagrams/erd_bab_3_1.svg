@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="940" viewBox="0 0 1400 940" role="img" aria-labelledby="title description">
+  <title id="title">ERD SIPILAH - Enam Tabel Inti</title>
+  <desc id="description">Diagram relasi enam tabel inti SIPILAH: kategori sampah, item sampah, level permainan, level item, sesi permainan, dan detail jawaban.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+    .title { font-size: 30px; font-weight: 700; }
+    .subtitle { font-size: 16px; fill: #526078; }
+    .table { fill: #fff; stroke: #9aa8bd; stroke-width: 2; }
+    .header { fill: #e8efff; }
+    .table-name { font-size: 19px; font-weight: 700; }
+    .field { font-size: 15px; }
+    .type { fill: #5b6880; }
+    .key { font-weight: 700; fill: #254ea5; }
+    .line { fill: none; stroke: #526078; stroke-width: 2.5; }
+    .rel { font-size: 14px; font-weight: 700; }
+    .rel-bg { fill: #fff; stroke: #d7deea; stroke-width: 1; }
+    .legend { font-size: 14px; fill: #526078; }
+  </style>
+
+  <rect width="1400" height="940" fill="#f7f9fc"/>
+  <text class="title" x="48" y="52">ERD SIPILAH — Enam Tabel Inti</text>
+  <text class="subtitle" x="48" y="80">Entity Relationship Diagram | Relasi sesuai skema database/sipilah_sampah.sql</text>
+
+  <!-- Relationships -->
+  <path class="line" d="M330 220 H480"/>
+  <path class="line" d="M330 330 V460 H1120 V360"/>
+  <path class="line" d="M330 680 H480"/>
+  <path class="line" d="M635 330 V550"/>
+  <path class="line" d="M790 205 H960"/>
+  <path class="line" d="M1110 540 V360"/>
+  <path class="line" d="M330 740 H380 V835 H1110 V790"/>
+
+  <!-- Relationship labels -->
+  <rect class="rel-bg" x="365" y="194" width="92" height="24" rx="6"/>
+  <text class="rel" x="411" y="211" text-anchor="middle">1 : N</text>
+  <rect class="rel-bg" x="620" y="448" width="230" height="25" rx="6"/>
+  <text class="rel" x="735" y="466" text-anchor="middle">1 : N • kategori dipilih</text>
+  <rect class="rel-bg" x="365" y="650" width="92" height="24" rx="6"/>
+  <text class="rel" x="411" y="667" text-anchor="middle">1 : N</text>
+  <rect class="rel-bg" x="645" y="422" width="190" height="25" rx="6"/>
+  <text class="rel" x="740" y="440" text-anchor="middle">1 : N • item level</text>
+  <rect class="rel-bg" x="825" y="176" width="100" height="25" rx="6"/>
+  <text class="rel" x="875" y="194" text-anchor="middle">1 : N</text>
+  <rect class="rel-bg" x="1120" y="425" width="220" height="25" rx="6"/>
+  <text class="rel" x="1230" y="443" text-anchor="middle">1 : N • jawaban sesi</text>
+  <rect class="rel-bg" x="605" y="823" width="210" height="25" rx="6"/>
+  <text class="rel" x="710" y="841" text-anchor="middle">1 : N • sesi per level</text>
+
+  <!-- kategori_sampah -->
+  <g>
+    <rect class="table" x="50" y="130" width="280" height="200" rx="10"/>
+    <path class="header" d="M60 130 H320 Q330 130 330 140 V174 H50 V140 Q50 130 60 130Z"/>
+    <text class="table-name" x="68" y="159">kategori_sampah</text>
+    <text class="field key" x="68" y="204">PK  id_kategori</text>
+    <text class="field type" x="312" y="204" text-anchor="end">INT</text>
+    <text class="field" x="68" y="234">nama_kategori</text>
+    <text class="field type" x="312" y="234" text-anchor="end">VARCHAR(50)</text>
+    <text class="field" x="68" y="264">warna_tong</text>
+    <text class="field type" x="312" y="264" text-anchor="end">VARCHAR(30)</text>
+    <text class="field" x="68" y="294">keterangan</text>
+    <text class="field type" x="312" y="294" text-anchor="end">TEXT</text>
+  </g>
+
+  <!-- item_sampah -->
+  <g>
+    <rect class="table" x="480" y="85" width="310" height="245" rx="10"/>
+    <path class="header" d="M490 85 H780 Q790 85 790 95 V129 H480 V95 Q480 85 490 85Z"/>
+    <text class="table-name" x="498" y="114">item_sampah</text>
+    <text class="field key" x="498" y="159">PK  id_item</text>
+    <text class="field type" x="772" y="159" text-anchor="end">INT</text>
+    <text class="field key" x="498" y="189">FK  id_kategori</text>
+    <text class="field type" x="772" y="189" text-anchor="end">INT</text>
+    <text class="field" x="498" y="219">nama_item</text>
+    <text class="field type" x="772" y="219" text-anchor="end">VARCHAR(100)</text>
+    <text class="field" x="498" y="249">kode_aset</text>
+    <text class="field type" x="772" y="249" text-anchor="end">VARCHAR(50)</text>
+    <text class="field" x="498" y="279">pesan_edukasi</text>
+    <text class="field type" x="772" y="279" text-anchor="end">TEXT</text>
+  </g>
+
+  <!-- detail_jawaban -->
+  <g>
+    <rect class="table" x="960" y="100" width="330" height="260" rx="10"/>
+    <path class="header" d="M970 100 H1280 Q1290 100 1290 110 V144 H960 V110 Q960 100 970 100Z"/>
+    <text class="table-name" x="978" y="129">detail_jawaban</text>
+    <text class="field key" x="978" y="174">PK  id_detail</text>
+    <text class="field type" x="1272" y="174" text-anchor="end">INT</text>
+    <text class="field key" x="978" y="204">FK  id_sesi</text>
+    <text class="field type" x="1272" y="204" text-anchor="end">INT</text>
+    <text class="field key" x="978" y="234">FK  id_item</text>
+    <text class="field type" x="1272" y="234" text-anchor="end">INT</text>
+    <text class="field key" x="978" y="264">FK  id_kategori_dipilih</text>
+    <text class="field type" x="1272" y="264" text-anchor="end">INT</text>
+    <text class="field" x="978" y="294">is_benar</text>
+    <text class="field type" x="1272" y="294" text-anchor="end">TINYINT(1)</text>
+  </g>
+
+  <!-- level_permainan -->
+  <g>
+    <rect class="table" x="50" y="580" width="280" height="230" rx="10"/>
+    <path class="header" d="M60 580 H320 Q330 580 330 590 V624 H50 V590 Q50 580 60 580Z"/>
+    <text class="table-name" x="68" y="609">level_permainan</text>
+    <text class="field key" x="68" y="654">PK  id_level</text>
+    <text class="field type" x="312" y="654" text-anchor="end">INT</text>
+    <text class="field" x="68" y="684">nama_level</text>
+    <text class="field type" x="312" y="684" text-anchor="end">VARCHAR(50)</text>
+    <text class="field" x="68" y="714">durasi_detik</text>
+    <text class="field type" x="312" y="714" text-anchor="end">INT</text>
+    <text class="field" x="68" y="744">target_skor</text>
+    <text class="field type" x="312" y="744" text-anchor="end">INT</text>
+    <text class="field" x="68" y="774">keterangan</text>
+    <text class="field type" x="312" y="774" text-anchor="end">TEXT</text>
+  </g>
+
+  <!-- level_item -->
+  <g>
+    <rect class="table" x="480" y="550" width="310" height="190" rx="10"/>
+    <path class="header" d="M490 550 H780 Q790 550 790 560 V594 H480 V560 Q480 550 490 550Z"/>
+    <text class="table-name" x="498" y="579">level_item</text>
+    <text class="field key" x="498" y="624">PK  id_level_item</text>
+    <text class="field type" x="772" y="624" text-anchor="end">INT</text>
+    <text class="field key" x="498" y="654">FK  id_level</text>
+    <text class="field type" x="772" y="654" text-anchor="end">INT</text>
+    <text class="field key" x="498" y="684">FK  id_item</text>
+    <text class="field type" x="772" y="684" text-anchor="end">INT</text>
+    <text class="field type" x="498" y="714">UNIQUE (id_level, id_item)</text>
+  </g>
+
+  <!-- sesi_permainan -->
+  <g>
+    <rect class="table" x="960" y="540" width="300" height="250" rx="10"/>
+    <path class="header" d="M970 540 H1250 Q1260 540 1260 550 V584 H960 V550 Q960 540 970 540Z"/>
+    <text class="table-name" x="978" y="569">sesi_permainan</text>
+    <text class="field key" x="978" y="614">PK  id_sesi</text>
+    <text class="field type" x="1242" y="614" text-anchor="end">INT</text>
+    <text class="field key" x="978" y="644">FK  id_level</text>
+    <text class="field type" x="1242" y="644" text-anchor="end">INT</text>
+    <text class="field" x="978" y="674">tanggal_sesi</text>
+    <text class="field type" x="1242" y="674" text-anchor="end">DATETIME</text>
+    <text class="field" x="978" y="704">skor_akhir</text>
+    <text class="field type" x="1242" y="704" text-anchor="end">INT</text>
+    <text class="field" x="978" y="734">jumlah_benar</text>
+    <text class="field type" x="1242" y="734" text-anchor="end">INT</text>
+    <text class="field" x="978" y="764">jumlah_salah</text>
+    <text class="field type" x="1242" y="764" text-anchor="end">INT</text>
+  </g>
+
+  <text class="legend" x="50" y="900">PK = Primary Key   •   FK = Foreign Key   •   level_permainan ↔ item_sampah adalah relasi N : M melalui level_item</text>
+</svg>
