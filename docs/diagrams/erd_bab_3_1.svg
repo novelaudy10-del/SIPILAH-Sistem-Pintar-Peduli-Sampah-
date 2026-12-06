@@ -31,20 +31,20 @@
   <path class="line" d="M330 740 H380 V835 H1110 V790"/>
 
   <!-- Relationship labels -->
-  <rect class="rel-bg" x="365" y="194" width="92" height="24" rx="6"/>
-  <text class="rel" x="411" y="211" text-anchor="middle">1 : N</text>
-  <rect class="rel-bg" x="620" y="448" width="230" height="25" rx="6"/>
-  <text class="rel" x="735" y="466" text-anchor="middle">1 : N • kategori dipilih</text>
-  <rect class="rel-bg" x="365" y="650" width="92" height="24" rx="6"/>
-  <text class="rel" x="411" y="667" text-anchor="middle">1 : N</text>
-  <rect class="rel-bg" x="645" y="422" width="190" height="25" rx="6"/>
-  <text class="rel" x="740" y="440" text-anchor="middle">1 : N • item level</text>
-  <rect class="rel-bg" x="825" y="176" width="100" height="25" rx="6"/>
-  <text class="rel" x="875" y="194" text-anchor="middle">1 : N</text>
-  <rect class="rel-bg" x="1120" y="425" width="220" height="25" rx="6"/>
-  <text class="rel" x="1230" y="443" text-anchor="middle">1 : N • jawaban sesi</text>
-  <rect class="rel-bg" x="605" y="823" width="210" height="25" rx="6"/>
-  <text class="rel" x="710" y="841" text-anchor="middle">1 : N • sesi per level</text>
+  <rect class="rel-bg" x="358" y="194" width="106" height="24" rx="6"/>
+  <text class="rel" x="411" y="211" text-anchor="middle">1 : 0..N</text>
+  <rect class="rel-bg" x="610" y="448" width="250" height="25" rx="6"/>
+  <text class="rel" x="735" y="466" text-anchor="middle">1 : 0..N • kategori dipilih</text>
+  <rect class="rel-bg" x="358" y="650" width="106" height="24" rx="6"/>
+  <text class="rel" x="411" y="667" text-anchor="middle">1 : 0..N</text>
+  <rect class="rel-bg" x="635" y="422" width="210" height="25" rx="6"/>
+  <text class="rel" x="740" y="440" text-anchor="middle">1 : 0..N • item level</text>
+  <rect class="rel-bg" x="820" y="176" width="110" height="25" rx="6"/>
+  <text class="rel" x="875" y="194" text-anchor="middle">1 : 0..N</text>
+  <rect class="rel-bg" x="1110" y="425" width="240" height="25" rx="6"/>
+  <text class="rel" x="1230" y="443" text-anchor="middle">1 : 0..N • jawaban sesi</text>
+  <rect class="rel-bg" x="595" y="823" width="230" height="25" rx="6"/>
+  <text class="rel" x="710" y="841" text-anchor="middle">1 : 0..N • sesi per level</text>
 
   <!-- kategori_sampah -->
   <g>
@@ -145,5 +145,6 @@
     <text class="field type" x="1242" y="764" text-anchor="end">INT</text>
   </g>
 
-  <text class="legend" x="50" y="900">PK = Primary Key   •   FK = Foreign Key   •   level_permainan ↔ item_sampah adalah relasi N : M melalui level_item</text>
+  <text class="legend" x="50" y="890">PK = Primary Key   •   FK = Foreign Key   •   1 : 0..N berarti satu induk dapat memiliki nol atau banyak data anak.</text>
+  <text class="legend" x="50" y="914">level_permainan ↔ item_sampah adalah relasi N : M melalui level_item.</text>
 </svg>

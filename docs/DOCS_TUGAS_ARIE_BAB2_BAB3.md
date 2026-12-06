@@ -171,16 +171,16 @@ flowchart LR
 
 ## BAB 3.1 ENTITY RELATIONSHIP DIAGRAM (ERD) BASIS DATA
 
-Skema basis data SIPILAH dirancang dalam arsitektur relasional murni 6 tabel yang memenuhi kaidah Bentuk Normal Ketiga (3NF).
+Bagian ini memodelkan 6 tabel inti modul permainan SIPILAH dalam arsitektur relasional yang memenuhi kaidah Bentuk Normal Ketiga (3NF). Tabel manajemen guru, kelas, dan hasil bermain merupakan modul terpisah dan tidak dicakup diagram ini.
 
 ![ERD SIPILAH enam tabel inti](diagrams/erd_bab_3_1.svg)
 
 ### Penjelasan Hubungan Relasi & Kardinalitas:
-1. **`kategori_sampah` ke `item_sampah` (1 : N):** Satu kategori (Organik atau Anorganik) dapat menaungi banyak item sampah. Setiap item sampah wajib menginduk pada satu kategori yang benar (*Foreign Key: `id_kategori`*).
+1. **`kategori_sampah` ke `item_sampah` (1 : 0..N):** Satu kategori (Organik atau Anorganik) dapat menaungi nol atau banyak item sampah. Setiap item sampah wajib menginduk pada satu kategori yang benar (*Foreign Key: `id_kategori`*).
 2. **`level_permainan` ke `item_sampah` (N : M diurai via `level_item`):** Suatu level permainan dapat memuat banyak item sampah, dan satu item sampah dapat dimunculkan pada lebih dari satu level permainan. Relasi banyak-ke-banyak (N:M) ini dipecah melalui entitas asosiatif `level_item`.
-3. **`level_permainan` ke `sesi_permainan` (1 : N):** Satu tingkatan level dapat dimainkan berulang kali oleh siswa dalam berbagai sesi kelas (*Foreign Key: `id_level`*).
-4. **`sesi_permainan` ke `detail_jawaban` (1 : N):** Satu sesi permainan (berdurasi 30–60 detik) menghasilkan sekumpulan log pemilahan langkah demi langkah (*Foreign Key: `id_sesi`*).
-5. **`item_sampah` & `kategori_sampah` ke `detail_jawaban` (1 : N):** Setiap baris log mencatat item apa yang dilempar (*`id_item`*) dan tong kategori mana yang dipilih siswa (*`id_kategori_dipilih`*), serta status evaluasi kebenarannya (*`is_benar`*).
+3. **`level_permainan` ke `sesi_permainan` (1 : 0..N):** Satu tingkatan level dapat dimainkan berulang kali dalam nol atau banyak sesi kelas (*Foreign Key: `id_level`*).
+4. **`sesi_permainan` ke `detail_jawaban` (1 : 0..N):** Satu sesi permainan (berdurasi 30–60 detik) dapat memiliki nol atau banyak log pemilahan (*Foreign Key: `id_sesi`*).
+5. **`item_sampah` & `kategori_sampah` ke `detail_jawaban` (masing-masing 1 : 0..N):** Setiap baris log mencatat item apa yang dilempar (*`id_item`*) dan tong kategori mana yang dipilih siswa (*`id_kategori_dipilih`*), serta status evaluasi kebenarannya (*`is_benar`*).
 
 ---
 
