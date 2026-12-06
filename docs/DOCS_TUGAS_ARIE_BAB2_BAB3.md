@@ -173,62 +173,7 @@ flowchart LR
 
 Skema basis data SIPILAH dirancang dalam arsitektur relasional murni 6 tabel yang memenuhi kaidah Bentuk Normal Ketiga (3NF).
 
-```mermaid
-erDiagram
-    kategori_sampah ||--o{ item_sampah : "memiliki (1:N)"
-    kategori_sampah ||--o{ detail_jawaban : "dipilih_pada (1:N)"
-    item_sampah ||--o{ level_item : "ditetapkan_ke (1:N)"
-    level_permainan ||--o{ level_item : "memuat_daftar (1:N)"
-    level_permainan ||--o{ sesi_permainan : "dimainkan_pada (1:N)"
-    sesi_permainan ||--o{ detail_jawaban : "mencatat_rincian (1:N)"
-    item_sampah ||--o{ detail_jawaban : "dijawab_pada (1:N)"
-
-    kategori_sampah {
-        int id_kategori PK
-        varchar nama_kategori
-        varchar warna_tong
-        text keterangan
-    }
-
-    item_sampah {
-        int id_item PK
-        int id_kategori FK
-        varchar nama_item
-        varchar kode_aset
-        text pesan_edukasi
-    }
-
-    level_permainan {
-        int id_level PK
-        varchar nama_level
-        int durasi_detik
-        int target_skor
-        text keterangan
-    }
-
-    level_item {
-        int id_level_item PK
-        int id_level FK
-        int id_item FK
-    }
-
-    sesi_permainan {
-        int id_sesi PK
-        int id_level FK
-        datetime tanggal_sesi
-        int skor_akhir
-        int jumlah_benar
-        int jumlah_salah
-    }
-
-    detail_jawaban {
-        int id_detail PK
-        int id_sesi FK
-        int id_item FK
-        int id_kategori_dipilih FK
-        tinyint is_benar
-    }
-```
+![ERD SIPILAH enam tabel inti](diagrams/erd_bab_3_1.svg)
 
 ### Penjelasan Hubungan Relasi & Kardinalitas:
 1. **`kategori_sampah` ke `item_sampah` (1 : N):** Satu kategori (Organik atau Anorganik) dapat menaungi banyak item sampah. Setiap item sampah wajib menginduk pada satu kategori yang benar (*Foreign Key: `id_kategori`*).
