@@ -86,7 +86,7 @@ Aplikasi telah terpasang dan siap digunakan langsung melalui peramban:
 👉 [https://sany-sipilah.vercel.app](https://sany-sipilah.vercel.app) *(atau https://sipilah.vercel.app)*
 * 📂 **Mirror GitHub Pages:**
 👉 [https://novelaudy10-del.github.io/SIPILAH-Sistem-Pintar-Peduli-Sampah-/](https://novelaudy10-del.github.io/SIPILAH-Sistem-Pintar-Peduli-Sampah-/)
-* 📋 **Board Scrum (GitHub Projects):** [https://github.com](https://github.com)
+* 📋 **Board Scrum (GitHub Projects):** [https://github.com](https://github.com/users/novelaudy10-del/projects/1))
 
 ### Menjalankan di Komputer Lokal / Offline di Sekolah:
 
