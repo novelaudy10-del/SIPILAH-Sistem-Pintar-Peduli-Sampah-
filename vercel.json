@@ -1,7 +1,9 @@
 {
   "version": 2,
-  "name": "game-pilah-sampah-kelompok05-sany",
-  "cleanUrls": true,
+  "installCommand": "",
+  "buildCommand": "node scripts/build-site.cjs",
+  "outputDirectory": "dist",
+  "cleanUrls": false,
   "headers": [
     {
       "source": "/assets/(.*)",

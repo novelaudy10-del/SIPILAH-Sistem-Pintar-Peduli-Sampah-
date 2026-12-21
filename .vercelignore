@@ -1,3 +1,11 @@
 Hasil-Revisi/
 *.zip
 tests/
+docs/
+database/
+assets/models/
+assets/*.py
+js/three/gltfData.js
+dist/
+*.docx
+*.pdf

@@ -32,3 +32,5 @@ test_game_puppeteer.js
 
 # Private working copy of the report and submission bundle
 /Hasil-Revisi/
+/dist/
+/.vercel/
