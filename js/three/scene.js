@@ -1,229 +1,89 @@
-/* ==========================================================================
-   Scene.js - High Definition 3D Environment with Gyroscope & Parallax
-   ========================================================================== */
-
-(function() {
+// The same orthographic framing keeps all four targets visible on narrow screens.
+(() => {
   class ParkScene3D {
     constructor(containerId) {
-      this.container = document.getElementById(containerId);
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
-
-      const THREE = window.THREE;
-      if (!THREE) return;
-
-      // 1. Scene & Camera
-      this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0xa5f3fc); // Vibrant Sky Blue
-      this.scene.fog = new THREE.FogExp2(0xa5f3fc, 0.012);
-
-      this.camera = new THREE.PerspectiveCamera(48, this.width / this.height, 0.1, 1000);
-      this.baseCamPos = new THREE.Vector3(0, 5.2, 10.5);
-      this.camera.position.copy(this.baseCamPos);
-      this.camera.lookAt(0, 1.8, 0);
-
-      // Gyro / Parallax Targets
-      this.targetOffset = { x: 0, y: 0 };
-      this.currentOffset = { x: 0, y: 0 };
-
-      // 2. HD Renderer
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-      this.renderer.setSize(this.width, this.height);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      if (THREE.ACESFilmicToneMapping) {
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.container=document.getElementById(containerId);
+      const T=window.THREE;
+      this.scene=new T.Scene();
+      this.camera=new T.OrthographicCamera(-8,8,5,-5,.1,150);
+      try {
+        this.renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+      } catch (error) {
+        // Keep the audio game playable on computers without WebGL.
+        this.flat=true;
+        document.body.classList.add('flat-mode');
+        this.renderer={domElement:document.createElement('canvas')};
+        return;
       }
-      this.container.appendChild(this.renderer.domElement);
-
-      // 3. HD Lighting Setup
-      this.setupLights();
-
-      // 4. Park Environment Props
+      this.renderer.outputEncoding=T.sRGBEncoding;
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+      this.container.append(this.renderer.domElement);
+      this.scene.add(new T.HemisphereLight(0xfff8ed,0xffead7,.73));
+      const sun=new T.DirectionalLight(0xfffaff,.81);
+      sun.position.set(-4,7,6);this.scene.add(sun);
       this.createEnvironment();
-
-      // 5. Parallax & Gyro Listeners
-      this.initParallaxAndGyro();
-
-      window.addEventListener('resize', () => this.onWindowResize());
+      this.resize();
+      window.addEventListener('resize',()=>this.resize());
     }
-
-    setupLights() {
-      const THREE = window.THREE;
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
-      this.scene.add(ambientLight);
-
-      const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.4);
-      sunLight.position.set(10, 18, 12);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 2048;
-      sunLight.shadow.mapSize.height = 2048;
-      sunLight.shadow.camera.near = 0.5;
-      sunLight.shadow.camera.far = 40;
-      sunLight.shadow.camera.left = -12;
-      sunLight.shadow.camera.right = 12;
-      sunLight.shadow.camera.top = 12;
-      sunLight.shadow.camera.bottom = -12;
-      this.scene.add(sunLight);
-
-      const hemiLight = new THREE.HemisphereLight(0xb1e1ff, 0x388e3c, 0.5);
-      this.scene.add(hemiLight);
-    }
-
     createEnvironment() {
-      const THREE = window.THREE;
-
-      // Grass Ground
-      const groundGeo = new THREE.PlaneGeometry(80, 80);
-      const groundMat = new THREE.MeshStandardMaterial({
-        color: 0x4ac057,
-        roughness: 0.8,
-        metalness: 0.05
-      });
-      const ground = new THREE.Mesh(groundGeo, groundMat);
-      ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
-      this.scene.add(ground);
-
-      // Center Pedestal / Table for Trash Items (Vibrant HD Wood)
-      const tableGeo = new THREE.CylinderGeometry(2.2, 2.5, 1.1, 32);
-      const tableMat = new THREE.MeshStandardMaterial({
-        color: 0xca8a04,
-        roughness: 0.4,
-        metalness: 0.1
-      });
-      const table = new THREE.Mesh(tableGeo, tableMat);
-      table.position.set(0, 0.55, 1.5);
-      table.receiveShadow = true;
-      table.castShadow = true;
-      this.scene.add(table);
-
-      // Wooden Top Ring Accent
-      const ringGeo = new THREE.TorusGeometry(2.25, 0.08, 12, 32);
-      const ringMat = new THREE.MeshStandardMaterial({ color: 0x854d0e });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(0, 1.1, 1.5);
-      this.scene.add(ring);
-
-      // Low-poly Decorative Park Trees
-      for (let i = 0; i < 14; i++) {
-        const angle = (i / 14) * Math.PI * 2;
-        const radius = 13 + Math.random() * 6;
-        const x = Math.cos(angle) * radius;
-        const z = Math.sin(angle) * radius;
-        this.createTree(x, z);
+      const T=window.THREE, scene=this.scene;
+      const orb=new T.SphereGeometry(1,14,12);
+      const paint=new Map();
+      function put(shape,c,x,y,z,w=1,h=1,d=1) {
+        if (!paint.has(c)) paint.set(c,new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear()}));
+        const m=new T.Mesh(shape,paint.get(c));
+        m.position.set(x,y,z);m.scale.set(w,h,d);scene.add(m);return m;
       }
-
-      // Wooden Park Fence Backdrop
-      this.createFenceBackdrop();
-    }
-
-    createTree(x, z) {
-      const THREE = window.THREE;
-      const treeGroup = new THREE.Group();
-
-      const trunkGeo = new THREE.CylinderGeometry(0.3, 0.45, 2.4, 8);
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
-      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.y = 1.2;
-      trunk.castShadow = true;
-      treeGroup.add(trunk);
-
-      const leafColors = [0x15803d, 0x16a34a, 0x22c55e];
-      for (let i = 0; i < 3; i++) {
-        const leafGeo = new THREE.ConeGeometry(1.6 - (i * 0.3), 2.2, 8);
-        const leafMat = new THREE.MeshStandardMaterial({ color: leafColors[i], roughness: 0.6 });
-        const leaf = new THREE.Mesh(leafGeo, leafMat);
-        leaf.position.y = 2.4 + (i * 1.05);
-        leaf.castShadow = true;
-        treeGroup.add(leaf);
+      const disk=(c,x,y,z,w,d)=>put(orb,c,x,y,z,w,.016,d);
+      put(new T.BoxGeometry(130,.15,80),0x79c95e,0,-.09,27);
+      for(let i=-10;i<=10;i++) {
+        const x=i*3.04;
+        put(orb,i%2?0x76cb88:0x57ba8a,x,-.2,-14,4,1.7+.75*Math.sin(5*i),3);
+        if(Math.abs(i)<2)continue;
+        const z=-7+Math.cos(i*3.4)*2;
+        put(new T.CylinderGeometry(.154,.23,2.4,10),0x995330,x,1,z);
+        put(orb,i%2?0x1aab72:0x59c858,x,2.55,z,1.41,1.58,1.43);
+        put(orb,0x8cd445,x+.31,3.37,z,.967,1.13,1.055);
+        disk(0x68bf5f,x,.008,z,1.56,1.17);
       }
-
-      treeGroup.position.set(x, 0, z);
-      this.scene.add(treeGroup);
-    }
-
-    createFenceBackdrop() {
-      const THREE = window.THREE;
-      const fenceGroup = new THREE.Group();
-      const plankMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 });
-
-      for (let i = -10; i <= 10; i++) {
-        const plankGeo = new THREE.BoxGeometry(0.4, 1.4, 0.08);
-        const plank = new THREE.Mesh(plankGeo, plankMat);
-        plank.position.set(i * 0.8, 0.7, -6);
-        plank.castShadow = true;
-        fenceGroup.add(plank);
+      for(let i=-13;i<=13;i++){
+        put(new T.BoxGeometry(.469,1.06,.19),0xffdf96,i*.68,.55,-5.6);
+        put(orb,0xffdf96,i*.68,1.08,-5.6,.234,.16,.098);
       }
-
-      // Horizontal Beams
-      const beamGeo = new THREE.BoxGeometry(17, 0.12, 0.08);
-      const beam1 = new THREE.Mesh(beamGeo, plankMat);
-      beam1.position.set(0, 0.4, -5.95);
-      const beam2 = new THREE.Mesh(beamGeo, plankMat);
-      beam2.position.set(0, 1.0, -5.95);
-
-      fenceGroup.add(beam1);
-      fenceGroup.add(beam2);
-      this.scene.add(fenceGroup);
-    }
-
-    initParallaxAndGyro() {
-      // Mouse Parallax for Desktop
-      window.addEventListener('mousemove', (e) => {
-        const mouseX = (e.clientX / window.innerWidth) - 0.5;
-        const mouseY = (e.clientY / window.innerHeight) - 0.5;
-        this.targetOffset.x = mouseX * 1.5;
-        this.targetOffset.y = -mouseY * 0.8;
-      });
-
-      // Device Gyroscope Parallax for Mobile / Tablet
-      if (window.DeviceOrientationEvent) {
-        window.addEventListener('deviceorientation', (e) => {
-          if (e.gamma !== null && e.beta !== null) {
-            const tiltX = (e.gamma / 45); // Roll (-45 to 45)
-            const tiltY = ((e.beta - 45) / 45); // Pitch
-            this.targetOffset.x = Math.max(-1.5, Math.min(1.5, tiltX * 1.5));
-            this.targetOffset.y = Math.max(-0.8, Math.min(0.8, tiltY * 0.8));
-          }
-        }, true);
+      for (const y of [.31,.83])put(new T.BoxGeometry(18,.193,.12),0xf4bd7f,0,y,-5.701);
+      for(let i=0;i<49;i++) {
+        const x=Math.sin(i*738.2)*12,z=Math.cos(i*108.6)*6+3.5;
+        if(Math.abs(x)<2.66 || z<0 && Math.abs(x)<5)continue;
+        disk(0x77cc59,x,.014,z,.285,.115);
+        if(i%3)continue;
+        for(let j=0;j<5;j++)put(orb,i%2?0xfffceb:0xff93b5,x+.108*Math.sin(j*1.257),.135+.104*Math.cos(j*1.257),z,.082,.084,.065);
+        put(orb,0xffb526,x,.136,z+.063,.071,.071,.056);
       }
-    }
-
-    onWindowResize() {
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
-      this.camera.aspect = this.width / this.height;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(this.width, this.height);
-
-      // Check Mobile Portrait Warning
-      const warningEl = document.getElementById('portrait-warning');
-      if (warningEl) {
-        if (this.height > this.width && this.width < 600) {
-          warningEl.classList.remove('hidden');
-        } else {
-          warningEl.classList.add('hidden');
-        }
+      this.shadows=[-3.8,-1.3,1.3,3.8].map(x=>disk(0x61b65b,x,.012,-2.68,1.213,1.059));
+      this.table=new T.Group();
+      for(const [y,r,h,c] of [[.12,1.55,.24,0xa75730],[.28,1.585,.23,0xe9914d],[.44,1.72,.2,0xffcd7d],[.552,1.38,.024,0xffefc5]]) {
+        const part=put(new T.CylinderGeometry(r,r,h,48),c,0,y,0);
+        this.table.add(part);
       }
+      this.table.add(disk(0xbf7634,0,.575,0,.72,.4));
+      scene.add(this.table);
     }
-
-    render() {
-      if (this.renderer && this.scene && this.camera) {
-        // Smooth camera lerp parallax
-        this.currentOffset.x += (this.targetOffset.x - this.currentOffset.x) * 0.05;
-        this.currentOffset.y += (this.targetOffset.y - this.currentOffset.y) * 0.05;
-
-        this.camera.position.x = this.baseCamPos.x + this.currentOffset.x;
-        this.camera.position.y = this.baseCamPos.y + this.currentOffset.y;
-        this.camera.lookAt(0, 1.8, 0);
-
-        this.renderer.render(this.scene, this.camera);
-      }
+    resize() {
+      const aspect=innerWidth/innerHeight,h=Math.max(10.65,11.1/aspect);
+      const camera=this.camera;
+      Object.assign(camera,{left:-h*aspect/2,right:h*aspect/2,top:h/2,bottom:-h/2});
+      const extra=h-10.65;
+      this.factor=1+extra*.052;
+      this.binZ=-2.68-extra*.26;
+      this.table.position.z=6.44+extra*.74;
+      this.table.scale.setScalar(this.factor);
+      this.shadows.forEach(s=>s.position.z=this.binZ);
+      camera.position.set(0,18.2+.018*extra,46);
+      camera.lookAt(0,1.12+.018*extra,0);
+      camera.updateProjectionMatrix();
+      this.renderer.setSize(innerWidth,innerHeight);
     }
+    render(){ if(!this.flat)this.renderer.render(this.scene,this.camera); }
   }
-
-  window.ParkScene3D = ParkScene3D;
+  window.ParkScene3D=ParkScene3D;
 })();

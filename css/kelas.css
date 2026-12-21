@@ -1,0 +1,176 @@
+/* SIPILAH classroom • legible controls and a park shared by all screens */
+#app {
+  height:100dvh;
+  isolation:isolate;
+  background:linear-gradient(#56c8ff,#c3f5ff 56%,#d3f8f0 67%,#9ce174 67%);
+}
+#app::before,#app::after {
+  content:""; position:absolute; pointer-events:none; inset:0;
+}
+#app::before {
+  background:
+    radial-gradient(ellipse 45% 39% at 15% 95%,#8bd956 99%,transparent 100%),
+    radial-gradient(ellipse 49% 50% at 94% 103%,#65cc80 99%,transparent 100%),
+    radial-gradient(ellipse 39% 32% at 5% 78%,#51bb89 99%,transparent 100%),
+    radial-gradient(ellipse 45% 31% at 91% 76%,#97de66 99%,transparent 100%),
+    radial-gradient(circle at 86% 20%,#ffec80 0 4.8%,#ffffff55 5% 6.6%,transparent 6.8%);
+}
+#app::after {
+  background:
+    radial-gradient(ellipse 6% 3.2% at 16% 26%,#ffffffeb 97%,transparent),
+    radial-gradient(circle at 16% 24%,#fff 3%,transparent 3.1%),
+    radial-gradient(ellipse 8% 3.4% at 80% 34%,#fff 97%,transparent),
+    radial-gradient(circle at 79% 32%,white 3.3%,transparent 3.4%),
+    radial-gradient(ellipse 2% 1% at 20% 86%,#6fc24d 98%,transparent),
+    radial-gradient(ellipse 3% 1.1% at 82% 78%,#40b26f 98%,transparent);
+}
+#screen-game.hidden {display:none!important}
+button {font-family:var(--font-heading);cursor:pointer;touch-action:manipulation}
+button:focus-visible, .btn:focus-visible {outline:4px solid #563298;outline-offset:3px}
+.btn-icon {border:2px solid white;border-radius:50%;background:white;color:#1b588e;box-shadow:0 4px 0 #144c752b;width:46px;height:46px;flex:none;font-size:19px}
+button:active {transform:translateY(2px)}
+#screen-menu {padding:14px;justify-content:space-between;overflow:auto;gap:8px}
+#screen-menu .menu-top-bar {display:flex;align-items:center;gap:10px;justify-content:flex-end;width:100%;margin:0}
+#screen-menu .badge-sesi-aktif {margin-right:auto;background:#ffffffee;border:none;color:#175980;font-size:15px;max-width:55%;overflow:hidden}
+#menu-sesi-label {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#screen-menu .btn-outline {background:#fff;border:none;color:#164574;border-radius:26px;padding:12px 16px;font-size:16px;white-space:nowrap}
+.club {text-align:center;width:min(94vw,535px);margin:auto;color:#13476a}
+.friends {display:flex;justify-content:center;align-items:flex-end;height:clamp(102px,26vh,242px);filter:drop-shadow(0 9px 4px #20609426)}
+.friends img {height:82%;max-width:30vw;object-fit:contain;transform:rotate(-12deg)}
+.friends img+img {height:108%;max-width:40vw;transform:rotate(6deg);margin:0 -6%;z-index:1}
+.friends img:last-child {height:85%;max-width:30vw;transform:rotate(13deg);margin:0}
+.club h1 {font:700 clamp(72px,min(16vh,21vw),132px)/.91 var(--font-heading);letter-spacing:-.052em;color:#00845a;-webkit-text-stroke:.11em #fff;paint-order:stroke fill;filter:drop-shadow(0 6px 0 #154f6980);margin-top:-.18em}
+.club h1 span {color:#156bc5}
+.club p {font:600 clamp(18px,3.3vh,25px) var(--font-heading);margin:16px 0 clamp(14px,3.2vh,32px)}
+.choices {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.choices button {display:flex;justify-content:center;gap:12px;align-items:center;font:bold clamp(19px,3.2vh,27px) var(--font-heading);background:#087b58;border:3px solid #fff;color:white;min-height:clamp(54px,9vh,76px);border-radius:24px;box-shadow:0 6px 0 #165a56,0 12px 20px #15544635;transition:transform .15s}
+.choices button:hover {transform:translateY(-3px)}
+#btn-practice {background:#ffce42;color:#5b350e;box-shadow:0 6px 0 #bd6f12,0 12px 20px #15544635}
+#btn-open-edu {background:#2367c8;box-shadow:0 6px 0 #164193}
+#btn-open-leaderboard {background:#8051c8;box-shadow:0 6px 0 #4f348a}
+#screen-menu footer {font-size:14px;color:#134836;font-weight:600;margin-top:14px;text-align:center}
+.edu-card {max-width:780px;border:5px solid #fff;border-radius:34px;background:#fffffff5;color:#173858;padding:20px 27px;max-height:96dvh}
+.edu-header {display:flex;align-items:center;gap:12px;margin:0}
+.edu-progress-bar {flex:1}
+#edu-slide-counter{white-space:nowrap}
+#edu-slide-content {display:block;overflow:visible;height:auto;flex:auto;min-height:auto;padding:22px 0}
+#edu-slide-content h2 {font:600 clamp(26px,4.7vh,38px) var(--font-heading);color:var(--tone,#1561aa);margin:0 0 12px}
+#edu-slide-content p {font:500 clamp(18px,3vh,23px)/1.36 var(--font-body);max-width:620px;margin:auto}
+[data-lesson="1"] {--tone:#008357}
+[data-lesson="2"] {--tone:#a35a05}
+[data-lesson="3"] {--tone:#bd314d}
+.examples {display:flex;gap:9px;margin:20px auto 0;justify-content:center}
+.examples button {flex:1;max-width:170px;background:#e5f6ff;border:0;border-radius:20px;padding:10px 5px;color:#13344f;font-size:17px;font-weight:600}
+.examples button:hover {background:#d1ecff}
+.examples img {display:block;width:100%;height:min(18vh,143px);object-fit:contain;filter:drop-shadow(0 5px 3px #154f6924)}
+.edu-footer {display:flex;gap:12px;padding:12px 0 2px;justify-content:space-between}
+.edu-footer .btn {flex:1;white-space:nowrap;min-height:46px;font-size:17px}
+#screen-game {padding:10px}
+.hud-top-wrapper {max-width:980px;gap:12px}
+.hud-top-bar {background:#fffffff5;border-radius:28px;box-shadow:0 5px 0 #154f6929;min-height:62px;padding:6px 13px;gap:8px}
+.hud-item,.hud-combo,.hud-sesi-chip {display:flex;align-items:center;justify-content:center;gap:8px;color:#193c60;background:none;box-shadow:none;border:none;padding:0}
+.hud-label {font-size:13px;font-weight:700}
+.hud-value,#hud-lives {font:600 24px var(--font-heading);display:flex;gap:3px}
+.hud-sesi-value {font-size:16px;max-width:130px;overflow:hidden;white-space:nowrap}
+.hud-actions .btn-icon,.edu-header .btn-icon {background:#e4f1ff;box-shadow:none;border:none}
+.practice .lives-box {display:none}
+.bin-guide-bar {max-width:min(94vw,93vh);gap:10px}
+.bin-guide-pill {padding:6px 3px;min-height:46px;font-size:clamp(15px,2.36vh,21px);border-radius:17px;border:3px solid white;transition:transform .16s}
+.bin-guide-pill.bin-organik {background:#008251}
+.bin-guide-pill.bin-anorganik {background:#ffcb36;color:#503407}
+.bin-guide-pill.bin-b3 {background:#cc3041}
+.bin-guide-pill.bin-daurulang {background:#1463bb}
+.picked .bin-guide-pill {box-shadow:0 0 0 3px #ffe45b,0 7px 10px #154f6963}
+.bin-guide-pill:hover{transform:translateY(-3px)}
+#danger-note {font-size:16px;font-weight:700;text-align:center;color:#9d1d32;background:#fff7f3;padding:6px 14px;border-radius:16px}
+.hud-bottom-wrapper {gap:9px;bottom:2.3vh;max-width:700px}
+.target-controls {display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%}
+#target-item-name {font-size:clamp(18px,3.4vh,26px);overflow-wrap:anywhere}
+.target-banner {min-height:54px;background:#fff;border:3px solid #fff}
+#game-step {font:600 clamp(16px,2.65vh,23px) var(--font-heading);border-radius:20px;background:#164367;color:white;padding:5px 18px}
+#flat-item {width:min(40vw,32vh);position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);cursor:pointer}
+.feedback-card {display:block;max-width:495px}
+.feedback-header.right-answer {background:#047552}
+#feedback-item-info,#feedback-tip-text {font-size:19px;overflow-wrap:anywhere}
+#btn-close-feedback {margin-left:8px}
+.gameover-card {max-height:95dvh}
+.gameover-card .result-badge-icon {font-size:2rem;margin:0}
+.gameover-card .result-actions {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gameover-card .result-actions .btn {font-size:16px;min-height:45px}
+.gameover-card .stats-grid {margin:10px 0}
+.gameover-card .photo-capture-box {padding:10px;margin:0 0 10px}
+#screen-teacher {background:#e5eff6}
+input,textarea {user-select:text;-webkit-user-select:text}
+@media(max-width:720px){
+  #screen-menu .badge-sesi-aktif {font-size:12px;max-width:36%;padding:8px}
+  #screen-menu .btn-outline {font-size:14px;padding:11px}
+  .hud-sesi-chip,.hud-label,.hud-combo {display:none}
+  #hud-lives,.hud-value {font-size:19px}
+  .hud-top-bar {gap:3px;padding:4px 8px;min-height:48px}
+  .score-box::before{content:"★";color:#dc8800}
+  .bin-guide-bar {gap:5px;max-width:100%}
+  .bin-guide-pill {font-size:clamp(12px,3.65vw,17px);flex-direction:column;gap:2px;border-width:2px;letter-spacing:0}
+  .choices {gap:13px 9px}
+  .choices button {font-size:clamp(15px,4.95vw,22px);gap:6px;border-radius:18px}
+  #screen-menu footer {font-size:12px}
+  .examples {display:grid;grid-template-columns:1fr 1fr}
+  .examples img {height:13vh}
+  .examples button {font-size:14px}
+  .edu-card {padding:10px}
+  .edu-footer {gap:4px}
+  .edu-footer .btn {padding:7px;font-size:15px}
+  .btn-icon {width:42px;height:42px}
+  .hud-bottom-wrapper{bottom:5vh}
+  #danger-note {font-size:14px}
+  .gameover-card .result-actions {grid-template-columns:1fr}
+}
+@media(max-height:575px) and (orientation:landscape){
+  .hud-sesi-chip,.hud-label {display:none}
+  #screen-game {padding:3px 6px}
+  .hud-top-wrapper {gap:3px}
+  .hud-top-bar {min-height:38px;padding:1px 8px}
+  .hud-value,#hud-lives {font-size:18px}
+  .btn-icon {width:36px;height:36px}
+  .bin-guide-bar {max-width:74vw}
+  .bin-guide-pill {min-height:32px;padding:3px 5px;font-size:14px;flex-direction:row}
+  .hud-bottom-wrapper {gap:5px;bottom:3px;flex-direction:row;justify-content:center}
+  .target-banner {min-height:34px;padding:3px 12px}
+  #target-item-name,#game-step {font-size:16px}
+  #danger-note {position:absolute;left:4px;top:34%;max-width:19vw;font-size:13px}
+  .examples {display:flex}
+  #screen-menu .club {display:grid;grid-template-columns:1fr 1fr;width:90vw;align-items:center}
+  .choices {grid-row:1/4;grid-column:2}
+  .choices button {font-size:17px}
+  .friends {height:24vh}
+  .club h1 {font-size:50px}
+  .club p {font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.hud-top-bar .hud-sesi-chip,.hud-top-bar .hud-sesi-value {color:#17476a!important;background:transparent!important}
+.modal-header {display:flex;align-items:center;justify-content:space-between;gap:9px;text-align:left;margin-bottom:12px}
+.btn-close-modal {background:#e3edf5;color:#173858;width:40px;height:40px;border-radius:50%;border:0;flex:none;font-size:20px}
+.stats-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-card {display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;background:#e5f4ff;border-radius:15px;color:#164367}
+.stat-val {font:600 24px var(--font-heading)}
+.stat-lbl {font-size:14px}
+.name-entry-box {display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.name-entry-box input {border:2px solid #82b0c9;border-radius:12px;padding:9px;width:48%;font:500 17px var(--font-body);flex:1;min-width:100px}
+.feedback-header {margin:0 auto 12px;border-radius:18px;padding:12px;color:white;background:#b5314a;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px}
+#feedback-item-info {font-weight:700}
+.tip-box {background:#fff4d4;padding:13px;border-radius:15px;margin:12px 0 2px}
+.leaderboard-table {border-collapse:collapse;width:100%}
+.leaderboard-table td,.leaderboard-table th {padding:10px 3px;text-align:left;overflow-wrap:anywhere}
+.leaderboard-table tr:nth-child(odd) {background:#e6f4fc}
+#toast-container {pointer-events:none}
+.flat-mode #screen-game .bin-guide-bar {margin-top:4vh}
+#target-item-name {font-weight:600}
+@media(max-width:440px){.modal-header{flex-wrap:wrap}.name-entry-box{display:block}.name-entry-box input{width:100%}}
+
+.teacher-tab-pane .teacher-card {max-width:100%;max-height:none;flex:none}
+.teacher-tab-pane .teacher-table th,.teacher-tab-pane .teacher-table td {padding:10px 7px}
+.teacher-tab-pane .table-responsive {overflow:auto}
+.glass-card.modal-wide {max-width:min(950px,96vw)}
+.hud-top-bar .hud-sesi-chip {border:0!important}
+.select-styled {border:1px solid #bfd1de;border-radius:10px;font:500 15px var(--font-body);padding:9px;max-width:100%}
+@media(max-width:650px){.teacher-tabs-nav{overflow-x:auto}.teacher-tab-btn{flex:none}.teacher-header{flex-wrap:wrap}.teacher-header-right{flex-wrap:wrap}.teacher-header-left{max-width:100%}.teacher-header h2{font-size:18px}.teacher-dashboard-container{max-height:96dvh;overflow:auto}.teacher-tab-pane{flex:none!important;overflow:visible}.teacher-tab-pane .teacher-card{overflow:visible}.teacher-header,.teacher-tabs-nav{flex-shrink:0}}

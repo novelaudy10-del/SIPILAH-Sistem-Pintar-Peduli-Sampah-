@@ -18,9 +18,9 @@ if %errorlevel% equ 0 (
     echo.
     start "" "http://localhost:8000"
     cd /d "%~dp0"
-    python -m http.server 8000
+    python -m http.server 8000 --bind 127.0.0.1
 ) else (
     echo   Python tidak ditemukan, membuka langsung...
-    echo   (Beberapa model 3D mungkin tidak tampil di Chrome)
+    echo   (Model dan suara bawaan tersedia langsung)
     start "" "%~dp0index.html"
 )

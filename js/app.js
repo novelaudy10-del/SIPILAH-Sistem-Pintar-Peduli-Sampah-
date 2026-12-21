@@ -1,6 +1,6 @@
 /* ==========================================================================
    App.js - Main Application Controller
-   GLTF Assets Preloader, Webcam Face Photo Capture & Navigation Control
+   Arena, narration, results and optional classroom photo
    ========================================================================== */
 
 (function() {
@@ -8,27 +8,10 @@
     constructor() {
       this.currentScreen = 'screen-menu';
       this.lastResultData = null;
-      this.modelsReady = false;
-      this.pendingGameStart = false;
-
       this.mediaStream = null;
+      this.photoRequest = 0;
       this.capturedPhotoImg = null;
-
-      // Preload GLTF Models first
-      if (window.ModelFactory3D) {
-        window.ModelFactory3D.preloadModels(() => {
-          console.log('GLTF Model assets preloaded successfully!');
-          this.modelsReady = true;
-          if (this.pendingGameStart) {
-            this.pendingGameStart = false;
-            this.showScreen('screen-game');
-            this.gameEngine.startGame();
-          }
-        });
-      } else {
-        this.modelsReady = true;
-      }
-
+      document.getElementById('canvas-container').hidden = true;
       this.initScene();
       this.initEduSlides();
       this.initUIEvents();
@@ -42,34 +25,27 @@
       this.gameEngine = new window.GameEngine3D(
         this.parkScene,
         (score, combo, lives) => this.updateHUD(score, combo, lives),
-        (itemData, wrongCategory, callback) => this.showWrongFeedbackModal(itemData, wrongCategory, callback),
+        (itemData, correct, callback) => this.showAnswerFeedback(itemData, correct, callback),
         (resultData) => this.handleGameOver(resultData)
       );
     }
 
     initEduSlides() {
-      this.eduController = new window.EduSlidesController(
-        'edu-slide-content',
-        'edu-slide-counter',
-        'edu-progress-fill',
-        'btn-edu-prev',
-        'btn-edu-next',
-        'btn-edu-skip-game',
-        () => {
-          if (this.modelsReady) {
-            this.showScreen('screen-game');
-            this.gameEngine.startGame();
-          } else {
-            this.pendingGameStart = true;
-            const btn = document.getElementById('btn-edu-skip-game');
-            if (btn) btn.textContent = 'Memuat Model 3D...';
-          }
-        }
-      );
-      this.eduController.render();
+      const start = practice => {
+        this.showScreen('screen-game');
+        this.gameEngine.startGame(practice);
+      };
+      this.eduController = new window.EduSlidesController(start, () => this.showScreen('screen-menu'));
+      document.getElementById('listen-menu').onclick = () => voice.say('menu');
+      document.getElementById('btn-practice').onclick = () => start(true);
     }
 
     initUIEvents() {
+      document.querySelectorAll('#listen-menu,#listen-lesson,#listen-item,#listen-feedback').forEach(button=>{
+        button.addEventListener('click',()=>{
+          if (audioSystem.muted) document.getElementById('btn-toggle-sound').click();
+        },true);
+      });
       const unlockAudio = () => {
         if (window.audioSystem) window.audioSystem.init();
         window.removeEventListener('click', unlockAudio);
@@ -108,6 +84,10 @@
         toggleSoundBtn.addEventListener('click', () => {
           if (window.audioSystem) {
             const isMuted = window.audioSystem.toggleMute();
+            document.querySelectorAll('#listen-menu,#listen-lesson,#listen-item,#listen-feedback').forEach(button=>{
+              button.querySelector('i').className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+            });
+            if (isMuted) voice.stop(); else this.gameEngine.repeat();
             const soundIcon = document.getElementById('sound-icon');
             if (soundIcon) {
               soundIcon.className = isMuted ? 'fa-solid fa-volume-xmark text-red' : 'fa-solid fa-volume-high';
@@ -119,6 +99,8 @@
       const homeFromHudBtn = document.getElementById('btn-home-from-hud');
       if (homeFromHudBtn) {
         homeFromHudBtn.addEventListener('click', async () => {
+          this.gameEngine.paused = true;
+          voice.stop();
           let ok = true;
           if (window.uiFeedback) {
             ok = await window.uiFeedback.confirm({
@@ -130,6 +112,11 @@
             });
           } else {
             ok = confirm('Apakah kamu yakin ingin kembali ke Menu Utama? Game akan direset.');
+          }
+          if (!ok) {
+            this.gameEngine.lastTick = performance.now();
+            this.gameEngine.paused = false;
+            this.gameEngine.repeat();
           }
           if (ok) {
             this.stopCamera();
@@ -151,7 +138,7 @@
           }
         };
         closeFeedbackBtn.addEventListener('click', handleCloseFeedback);
-        closeFeedbackBtn.addEventListener('touchend', handleCloseFeedback, { passive: true });
+
       }
 
       // Game Over Buttons
@@ -160,7 +147,7 @@
         restartBtn.addEventListener('click', () => {
           this.stopCamera();
           this.showScreen('screen-game');
-          this.gameEngine.startGame();
+          this.gameEngine.startGame(this.lastResultData.practice);
         });
       }
 
@@ -235,8 +222,13 @@
         return;
       }
 
+      const request = ++this.photoRequest;
       navigator.mediaDevices.getUserMedia({ video: true })
         .then(stream => {
+          if (request !== this.photoRequest) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+          }
           this.mediaStream = stream;
           if (video) {
             video.srcObject = stream;
@@ -267,6 +259,8 @@
 
       if (!video || !photoCanvas) return;
 
+      if (!video.videoWidth) return;
+      const request = ++this.photoRequest;
       const size = 300;
       photoCanvas.width = size;
       photoCanvas.height = size;
@@ -286,6 +280,7 @@
       const img = new Image();
       img.src = dataUrl;
       img.onload = () => {
+        if (request !== this.photoRequest) return;
         this.capturedPhotoImg = img;
         if (previewImg) {
           previewImg.src = dataUrl;
@@ -303,12 +298,19 @@
       const file = event.target.files[0];
       if (!file) return;
 
+      if (!file.type.startsWith('image/') || file.size > 6 * 1024 * 1024) {
+        uiFeedback.toast('Pilih gambar berukuran maksimal 6 MB.', 'warning');
+        return;
+      }
+      this.stopCamera();
+      const request = ++this.photoRequest;
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUrl = e.target.result;
         const img = new Image();
         img.src = dataUrl;
         img.onload = () => {
+          if (request !== this.photoRequest) return;
           this.capturedPhotoImg = img;
 
           const previewImg = document.getElementById('photo-preview');
@@ -333,6 +335,8 @@
     }
 
     stopCamera() {
+      this.photoRequest++;
+      document.getElementById('webcam-video').srcObject = null;
       if (this.mediaStream) {
         this.mediaStream.getTracks().forEach(track => track.stop());
         this.mediaStream = null;
@@ -340,6 +344,22 @@
     }
 
     showScreen(screenId) {
+      voice.stop();
+      if (this.currentScreen === 'screen-game') this.gameEngine.stop();
+      if (this.currentScreen === 'screen-gameover') {
+        this.stopCamera();
+        this.capturedPhotoImg = null;
+        for (const id of ['input-student-name','input-photo-file']) document.getElementById(id).value = '';
+        document.getElementById('photo-preview').removeAttribute('src');
+        for (const id of ['photo-preview','webcam-video','btn-capture-photo','btn-retake-photo']) document.getElementById(id).classList.add('hidden');
+        for (const id of ['camera-placeholder','btn-start-camera']) document.getElementById(id).classList.remove('hidden');
+        for (const id of ['photo-canvas','certificate-canvas']) {
+          const canvas = document.getElementById(id);
+          canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+        }
+        document.getElementById('btn-download-cert').onclick = null;
+      }
+      document.getElementById('canvas-container').hidden = screenId !== 'screen-game';
       const screens = document.querySelectorAll('.screen');
       screens.forEach(s => s.classList.add('hidden'));
 
@@ -376,21 +396,33 @@
       }
     }
 
-    showWrongFeedbackModal(itemData, wrongCategory, callback) {
+    showAnswerFeedback(item, correct, callback) {
       this.pendingFeedbackCallback = callback;
-
       const modal = document.getElementById('edu-feedback-modal');
-      const infoEl = document.getElementById('feedback-item-info');
-      const tipEl = document.getElementById('feedback-tip-text');
-
-      if (infoEl) infoEl.innerHTML = `<strong>${itemData.name}</strong> tidak cocok di tempat sampah ini.`;
-      if (tipEl) tipEl.textContent = `${itemData.tip} Kategori yang benar adalah: ${itemData.categoryName}!`;
-
+      const bin = lessons.bins[item.id_kategori - 1];
+      const safety = item.category === 'b3' ? lessons.safety : '';
+      modal.querySelector('h3').textContent = correct ? 'Tepat sekali!' : 'Yuk, ingat bersama!';
+      modal.querySelector('.feedback-header').classList.toggle('right-answer',correct);
+      document.getElementById('feedback-item-info').textContent = item.name + ' → ' + bin;
+      document.getElementById('feedback-tip-text').textContent = item.tip + ' ' + safety;
+      const speak = () => voice.say(correct ? 'good' : 'again',voice.item(item),'bin'+item.id_kategori,
+        voice.item(item,true),...(safety?['safety']:[]),'next');
+      document.getElementById('listen-feedback').onclick = speak;
       modal.classList.remove('hidden');
+      document.getElementById('btn-close-feedback').focus();
+      speak();
     }
 
     handleGameOver(resultData) {
       this.lastResultData = resultData;
+      this.saved = false;
+      const canSave = !resultData.practice && !!resultData.session;
+      document.getElementById('input-student-name').disabled = false;
+      document.getElementById('btn-claim-certificate').innerHTML = '<i class="fa-solid fa-certificate"></i> Simpan Skor &amp; Buat Sertifikat';
+      document.querySelectorAll('.photo-capture-box,.name-entry-box,#btn-claim-certificate,.gameover-sesi-hint').forEach(el => el.hidden = !canSave);
+      const count = resultData.roundLogs.filter(log=>log.is_benar).length;
+      document.getElementById('result-title').textContent = resultData.practice ? 'Latihan selesai!' : 'Giliranmu selesai!';
+      document.querySelector('.result-subtext').textContent = count+' dari '+resultData.roundLogs.length+' benda tepat. '+(canSave?'Simpan dengan nama panggilanmu.':'Hasil ini tidak masuk papan skor kelas.');
 
       const resScore = document.getElementById('res-score');
       const resAcc = document.getElementById('res-accuracy');
@@ -405,6 +437,9 @@
       }
 
       this.showScreen('screen-gameover');
+      audioSystem.playFanfare();
+      if (resultData.practice) voice.say('done');
+      else if (canSave) voice.say('end');
     }
 
     handleClaimCertificate() {
@@ -413,34 +448,36 @@
 
       if (!studentName) {
         if (window.uiFeedback) {
-          window.uiFeedback.toast('Mohon masukkan Nama Lengkap kamu terlebih dahulu!', 'warning');
+          window.uiFeedback.toast('Mohon masukkan nama panggilanmu terlebih dahulu!', 'warning');
         } else {
-          alert('Mohon masukkan Nama Lengkap kamu terlebih dahulu untuk dicatat di Rapor Kelas & dicetak di sertifikat!');
+          alert('Mohon masukkan nama panggilanmu terlebih dahulu untuk dicatat di Rapor Kelas & dicetak di sertifikat!');
         }
         if (nameInput) nameInput.focus();
         return;
       }
 
-      // Save to dbStore (Relational LocalStorage mirroring MySQL)
-      let activeSesiInfo = '';
-      if (window.dbStore) {
-        const activeSesi = window.dbStore.getActiveSesi();
-        if (activeSesi) activeSesiInfo = `${activeSesi.nama_kelas} [${activeSesi.kode_sesi}]`;
-
-        window.dbStore.saveHasilBermain({
-          studentName: studentName,
-          score: this.lastResultData ? this.lastResultData.score : 0,
-          accuracy: this.lastResultData ? this.lastResultData.accuracy : 0,
-          maxCombo: this.lastResultData ? this.lastResultData.maxCombo : 0,
-          statusCertificate: 'diklaim',
-          roundLogs: (this.lastResultData && this.lastResultData.roundLogs) ? this.lastResultData.roundLogs : []
-        });
+      if (this.saved) {
+        document.getElementById('modal-certificate').classList.remove('hidden');
+        return;
       }
-
-      if (this.lastResultData && window.LeaderboardManager) {
-        window.LeaderboardManager.saveScore(studentName, this.lastResultData.score, this.lastResultData.accuracy);
+      const result = this.lastResultData;
+      const active = window.dbStore.getActiveSesi();
+      if (result.practice || !active || active.id_sesi !== result.session?.id_sesi || active.kode_sesi !== result.session.kode_sesi) {
+        uiFeedback.toast('Sesi telah berubah. Nilai tidak dicatat ke kelas lain.', 'warning');
+        return;
       }
-
+      const activeSesiInfo = active.nama_kelas+' ['+active.kode_sesi+']';
+      const saved = window.dbStore.saveHasilBermain({ studentName, score: result.score,
+        accuracy: result.accuracy, maxCombo: result.maxCombo, statusCertificate:'diklaim', roundLogs: result.roundLogs });
+      if (!saved) {
+        uiFeedback.toast('Nilai belum tersimpan. Periksa penyimpanan peramban.', 'warning');
+        return;
+      }
+      this.saved = true;
+      this.stopCamera();
+      nameInput.disabled = true;
+      document.querySelector('.photo-capture-box').hidden = true;
+      document.getElementById('btn-claim-certificate').textContent = 'Buka Sertifikat';
       const canvas = document.getElementById('certificate-canvas');
       if (window.CertificateGenerator) {
         window.CertificateGenerator.drawCertificate(
@@ -482,6 +519,7 @@
 
         const delta = Math.min((now - lastTime) / 1000, 0.1) || 0.016;
         lastTime = now;
+        if (this.currentScreen !== 'screen-game') return;
 
         try {
           if (this.gameEngine && typeof this.gameEngine.updateAnimation === 'function') {

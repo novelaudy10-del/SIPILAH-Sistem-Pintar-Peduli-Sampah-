@@ -8,6 +8,9 @@
   class CloudDatabaseConnector {
     constructor() {
       this.client = null;
+      // Server IDs are independent. Only operate on rows linked by this connection.
+      this.sessions = new Map();
+      this.results = new Map();
       this.isConnected = false;
       this.config = { url: '', anonKey: '' };
 
@@ -17,7 +20,8 @@
 
     async autoConnectFromEnv() {
       try {
-        const res = await fetch('/api/config');
+        if (location.protocol === 'file:' || ['localhost','127.0.0.1'].includes(location.hostname)) throw new Error('Lokal');
+        const res = await fetch('/api/config',{cache:'no-store'});
         if (res.ok) {
           const data = await res.json();
           if (data.connected && data.SUPABASE_URL && data.SUPABASE_ANON_KEY) {
@@ -47,6 +51,15 @@
         return false;
       }
 
+      if (!window.supabase) {
+        try {
+          await new Promise((resolve,reject)=>{
+            const sdk=document.createElement('script');
+            sdk.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+            sdk.onload=resolve; sdk.onerror=reject; document.head.append(sdk);
+          });
+        } catch { this.updateBadgeUI(); return false; }
+      }
       if (window.supabase && typeof window.supabase.createClient === 'function') {
         try {
           this.client = window.supabase.createClient(this.config.url, this.config.anonKey);
@@ -95,10 +108,12 @@
       if (!this.isConnected || !this.client) return null;
 
       try {
+        const remote = await this.sessions.get(hasil.id_sesi);
+        if (!remote || roundLogs.some(l=>l.id_item>16)) return null;
         const { data: insertedHasil, error: errHasil } = await this.client
           .from('tb_hasil_bermain')
           .insert([{
-            id_sesi: hasil.id_sesi,
+            id_sesi: remote.id_sesi,
             nama_siswa: hasil.nama_siswa,
             skor_akhir: hasil.skor_akhir,
             akurasi_persen: hasil.akurasi_persen,
@@ -114,6 +129,7 @@
         }
 
         const newIdHasil = insertedHasil[0].id_hasil;
+        this.results.set(hasil.id_hasil,{remoteId:newIdHasil,session:hasil.id_sesi});
 
         if (Array.isArray(roundLogs) && roundLogs.length > 0) {
           const logPayload = roundLogs.map(l => {
@@ -130,7 +146,8 @@
             };
           });
 
-          await this.client.from('tb_log_pemilahan').insert(logPayload);
+          const {error} = await this.client.from('tb_log_pemilahan').insert(logPayload);
+          if(error) throw error;
         }
 
         console.log('🚀 [CloudDB] Nilai siswa & log pilah berhasil disinkronkan ke Cloud Supabase!');
@@ -142,7 +159,11 @@
     }
 
     // 2. Simpan Sesi Baru ke Cloud
-    async syncSesiBaru(sesi) {
+    syncSesiBaru(sesi) {
+      if (!this.isConnected) return;
+      this.sessions.set(sesi.id_sesi,this.insertSesi(sesi));
+    }
+    async insertSesi(sesi) {
       if (!this.isConnected || !this.client) return null;
 
       try {
@@ -171,8 +192,11 @@
     async deleteHasilBermain(idHasil) {
       if (!this.isConnected || !this.client) return false;
       try {
-        await this.client.from('tb_log_pemilahan').delete().eq('id_hasil', Number(idHasil));
-        const { error } = await this.client.from('tb_hasil_bermain').delete().eq('id_hasil', Number(idHasil));
+        const link = this.results.get(Number(idHasil));
+        if (!link) return false;
+        await this.client.from('tb_log_pemilahan').delete().eq('id_hasil',link.remoteId);
+        const { error } = await this.client.from('tb_hasil_bermain').delete().eq('id_hasil',link.remoteId);
+        if (!error) this.results.delete(Number(idHasil));
         if (!error) {
           console.log(`🗑️ [CloudDB] Data hasil ID #${idHasil} berhasil dihapus dari Supabase!`);
           return true;
@@ -187,25 +211,19 @@
     async resetHasilBySesi(idSesi) {
       if (!this.isConnected || !this.client) return false;
       try {
-        const { data } = await this.client.from('tb_hasil_bermain').select('id_hasil').eq('id_sesi', Number(idSesi));
-        if (data && data.length > 0) {
-          const ids = data.map(d => d.id_hasil);
-          await this.client.from('tb_log_pemilahan').delete().in('id_hasil', ids);
-          await this.client.from('tb_hasil_bermain').delete().eq('id_sesi', Number(idSesi));
-          console.log(`🗑️ [CloudDB] Seluruh hasil sesi #${idSesi} berhasil dibersihkan dari Supabase!`);
-          return true;
-        }
-      } catch (e) {
-        console.warn('[CloudDB] Reset sesi exception:', e);
-      }
-      return false;
+        const targets = [...this.results].filter(([,r])=>r.session===Number(idSesi));
+        for (const [key] of targets) await this.deleteHasilBermain(key);
+        return true;
+      } catch { return false; }
     }
 
-    // 5. Hapus Sesi Kelas dari Cloud
     async deleteSesi(idSesi) {
       if (!this.isConnected || !this.client) return false;
       try {
-        const { error } = await this.client.from('tb_sesi_kelas').delete().eq('id_sesi', Number(idSesi));
+        const link = await this.sessions.get(Number(idSesi));
+        if (!link) return false;
+        const { error } = await this.client.from('tb_sesi_kelas').delete().eq('id_sesi',link.id_sesi);
+        if (!error) this.sessions.delete(Number(idSesi));
         if (!error) {
           console.log(`🗑️ [CloudDB] Sesi #${idSesi} berhasil dihapus dari Supabase!`);
           return true;
@@ -215,41 +233,7 @@
       }
       return false;
     }
-    // 6. Sinkronisasi Sesi Permainan Standar (6 Tabel Bebas Data Pribadi Siswa)
-    async syncSesiPermainan(sesi, roundLogs = []) {
-      if (!this.isConnected || !this.client) return null;
-      try {
-        const { data: insertedSesi, error: errSesi } = await this.client
-          .from('sesi_permainan')
-          .insert([{
-            id_level: sesi.id_level || 1,
-            tanggal_sesi: new Date().toISOString(),
-            skor_akhir: sesi.skor_akhir || 0,
-            jumlah_benar: sesi.jumlah_benar || 0,
-            jumlah_salah: sesi.jumlah_salah || 0
-          }])
-          .select();
 
-        if (!errSesi && insertedSesi && insertedSesi.length > 0) {
-          const newIdSesi = insertedSesi[0].id_sesi;
-          if (Array.isArray(roundLogs) && roundLogs.length > 0) {
-            const detailPayload = roundLogs.map(l => ({
-              id_sesi: newIdSesi,
-              id_item: l.id_item || 1,
-              id_kategori_dipilih: (l.id_kategori_dipilih === 'anorganik' || l.id_kategori_dipilih === 2) ? 2 : 1,
-              is_benar: l.is_benar ? 1 : 0
-            }));
-            await this.client.from('detail_jawaban').insert(detailPayload);
-          }
-          console.log('🚀 [CloudDB] Sesi permainan & detail jawaban berhasil tersimpan ke Supabase!');
-          return insertedSesi[0];
-        }
-      } catch (e) {
-        console.warn('[CloudDB] Sync sesi_permainan exception:', e);
-      }
-      return null;
-    }
   }
-
   window.cloudDB = new CloudDatabaseConnector();
 })();

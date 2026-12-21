@@ -5,59 +5,14 @@
    ========================================================================== */
 
 (function() {
-  const STORAGE_KEY = 'sany_pilah_scores';
-
   class LeaderboardManager {
     static getScores() {
-      if (window.dbStore && typeof window.dbStore.getActiveSesi === 'function') {
-        const activeSesi = window.dbStore.getActiveSesi();
-        if (activeSesi) {
-          const results = window.dbStore.getHasilBySesi(activeSesi.id_sesi);
-          if (results && results.length > 0) {
-            return results.map(r => ({
-              id: r.id_hasil,
-              name: r.nama_siswa,
-              score: r.skor_akhir,
-              accuracy: r.akurasi_persen,
-              dateFormatted: r.waktu_bermain
-            }));
-          }
-        }
-      }
-
-      try {
-        const data = localStorage.getItem(STORAGE_KEY);
-        return data ? JSON.parse(data) : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    static saveScore(name, score, accuracy, date = new Date()) {
-      const scores = this.getScores();
-      const entry = {
-        id: Date.now(),
-        name: (name || 'Siswa Ciawilor').trim(),
-        score: parseInt(score, 10) || 0,
-        accuracy: parseInt(accuracy, 10) || 0,
-        dateFormatted: new Date(date).toLocaleDateString('id-ID', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        })
-      };
-
-      scores.push(entry);
-      scores.sort((a, b) => b.score - a.score);
-      const topScores = scores.slice(0, 20);
-
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(topScores));
-      } catch (e) {}
-
-      return entry;
+      const active = window.dbStore.getActiveSesi();
+      if (!active) return [];
+      return window.dbStore.getHasilBySesi(active.id_sesi).slice(0,10).map(r=>({
+        id:r.id_hasil, name:r.nama_siswa, score:r.skor_akhir,
+        accuracy:r.akurasi_persen, dateFormatted:r.waktu_bermain
+      }));
     }
 
     static renderTable(tbodyElement) {
@@ -65,7 +20,7 @@
 
       const scores = this.getScores();
 
-      let activeSesiInfo = '';
+      let activeSesiInfo = 'Belum ada sesi aktif';
       if (window.dbStore && typeof window.dbStore.getActiveSesi === 'function') {
         const activeSesi = window.dbStore.getActiveSesi();
         if (activeSesi) {
@@ -98,9 +53,9 @@
         return `
           <tr>
             <td><strong style="font-size: 1.1rem;">${medal}</strong></td>
-            <td><strong>${item.name}</strong></td>
+            <td><strong>${escapeText(item.name)}</strong></td>
             <td><span style="color: #10b981; font-weight: 700;">${item.score.toLocaleString('id-ID')} PTS</span></td>
-            <td><small style="color: #64748b;">${item.dateFormatted}</small></td>
+            <td><small style="color: #64748b;">${escapeText(item.dateFormatted)}</small></td>
           </tr>
         `;
       }).join('');

@@ -28,8 +28,7 @@
       this.muted = !this.muted;
       if (this.muted) {
         this.stopBGM();
-      } else {
-        this.startBGM();
+
       }
       return this.muted;
     }

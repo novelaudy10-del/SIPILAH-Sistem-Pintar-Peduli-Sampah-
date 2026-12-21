@@ -123,10 +123,10 @@
       const nameToDisplay = (studentName || 'Siswa Teladan Lingkungan').trim();
       ctx.fillStyle = '#065f46';
       ctx.font = 'bold 34px "Outfit", "Georgia", serif';
-      ctx.fillText(nameToDisplay, width / 2 + textOffsetX, 238);
+      ctx.fillText(nameToDisplay, width / 2 + textOffsetX, 238, 490);
 
       // Underline Accent Line
-      const textWidth = ctx.measureText(nameToDisplay).width;
+      const textWidth = Math.min(490,ctx.measureText(nameToDisplay).width);
       const underlineCenterX = width / 2 + textOffsetX;
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 3;
@@ -139,7 +139,7 @@
       ctx.fillStyle = '#475569';
       ctx.font = '13.5px "Outfit", "Arial", sans-serif';
       const sesiText = sesiInfo ? ` dalam ${sesiInfo}` : '';
-      ctx.fillText(`Atas partisipasi dan keberhasilan memilah sampah${sesiText}`, width / 2 + textOffsetX, 285);
+      ctx.fillText(`Atas partisipasi dalam kegiatan memilah sampah${sesiText}`, width / 2 + textOffsetX, 285, 522);
       ctx.fillText('pada Program SEMUTLIS (Sepuluh Menit Peduli Lingkungan Sekitar).', width / 2 + textOffsetX, 305);
 
       ctx.fillStyle = '#0f172a';

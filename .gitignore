@@ -29,3 +29,6 @@ test_game_puppeteer.js
 
 # Generated PDF reports (Do not push to GitHub)
 *.pdf
+
+# Private working copy of the report and submission bundle
+/Hasil-Revisi/

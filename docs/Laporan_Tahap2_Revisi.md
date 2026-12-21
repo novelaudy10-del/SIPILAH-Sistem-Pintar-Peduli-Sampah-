@@ -1,3 +1,5 @@
+> Arsip rancangan lama. Penomoran UC dan gambar yang berlaku ada pada [panduan revisi](AUDIT-SIPILAH.md) dan [diagram edisi kelas](diagrams/sipilah/).
+
 # REVISI LAPORAN TAHAP 2 SIPILAH
 
 ## BAB 1.7 SKENARIO USE CASE

@@ -1,10 +1,10 @@
 {
-  "name": "Game Edukasi Pemilahan Sampah Interaktif",
-  "short_name": "Pilah Sampah",
+  "name": "SiPilah • Belajar Memilah Sampah",
+  "short_name": "SiPilah",
   "description": "Game Edukasi Pemilahan Sampah Interaktif Berbasis Web untuk Siswa SDN 1 & SDN 2 Ciawilor oleh Kelompok 05 - SANY (Teknik Informatika UNIKU)",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#a5f3fc",
   "theme_color": "#059669",
   "icons": [

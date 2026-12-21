@@ -4,9 +4,21 @@
   "description": "Game Edukasi Pemilahan Sampah Interaktif Berbasis Web untuk Siswa SDN 1 & SDN 2 Ciawilor oleh Kelompok 05 - SANY (Teknik Informatika UNIKU)",
   "main": "index.html",
   "scripts": {
-    "dev": "npx -y serve ."
+    "dev": "npx -y serve .",
+    "test": "node tests/giliran.cjs && node tests/kelas.cjs"
   },
-  "keywords": ["game", "threejs", "education", "uniku", "sany", "sampah", "semutlis"],
+  "keywords": [
+    "game",
+    "threejs",
+    "education",
+    "uniku",
+    "sany",
+    "sampah",
+    "semutlis"
+  ],
   "author": "Kelompok 05 - SANY (Teknik Informatika UNIKU)",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
 }

@@ -112,6 +112,7 @@
           if (res.success) {
             window.uiFeedback.toast(`Sesi "${namaKelas}" (${kodeSesi.toUpperCase()}) berhasil dibuat & aktif!`, 'success');
             formNewSesi.reset();
+            this.selectedRaporSesiId = res.sesi.id_sesi;
             this.renderSesiTab();
             this.updateActiveSesiBadges();
           } else {
@@ -146,7 +147,7 @@
 
           const ok = await window.uiFeedback.confirm({
             title: 'Bersihkan Rekap Nilai Sesi Ini?',
-            message: `Semua data hasil bermain siswa pada <strong>${sesiName}</strong> akan dihapus permanen agar database tetap bersih dan hemat penyimpanan.`,
+            message: `Semua data hasil bermain siswa pada <strong>${escapeText(sesiName)}</strong> akan dihapus permanen agar database tetap bersih dan hemat penyimpanan.`,
             confirmText: 'Bersihkan Semua',
             cancelText: 'Batal',
             type: 'danger'
@@ -271,6 +272,8 @@
     }
 
     closeTeacherDashboard() {
+      window.dbStore.teacherLogout();
+      document.getElementById('form-teacher-login').reset();
       this.updateActiveSesiBadges();
       if (window.appInstance && typeof window.appInstance.showScreen === 'function') {
         window.appInstance.showScreen('screen-menu');
@@ -279,8 +282,8 @@
 
     updateActiveSesiBadges() {
       const activeSesi = window.dbStore.getActiveSesi();
-      const code = activeSesi ? activeSesi.kode_sesi : 'CIAWI-2A';
-      const name = activeSesi ? activeSesi.nama_kelas : 'Kelas 2A - SEMUTLIS';
+      const code = activeSesi ? activeSesi.kode_sesi : '—';
+      const name = activeSesi ? activeSesi.nama_kelas : 'Tanpa sesi aktif';
 
       // Menu Screen Badge
       const menuSesiLabel = document.getElementById('menu-sesi-label');
@@ -352,9 +355,9 @@
 
         return `
           <tr class="${isCurrentActive ? 'row-active-sesi' : ''}">
-            <td><span class="code-badge">${s.kode_sesi}</span></td>
+            <td><span class="code-badge">${escapeText(s.kode_sesi)}</span></td>
             <td>
-              <div style="font-weight: 700; color: #0f172a; font-size: 0.92rem;">${s.nama_kelas}</div>
+              <div style="font-weight: 700; color: #0f172a; font-size: 0.92rem;">${escapeText(s.nama_kelas)}</div>
               <small style="color: #64748b;">ID Sesi: #${s.id_sesi}</small>
             </td>
             <td>
@@ -366,7 +369,7 @@
               <div style="font-weight: 600; color: #1e293b; font-size: 0.88rem;">${s.nama_guru}</div>
               <div style="font-size: 0.76rem; color: #64748b;">${s.asal_sekolah}</div>
             </td>
-            <td style="text-align: center;"><span class="badge-count">${s.jumlah_siswa} Siswa</span></td>
+            <td style="text-align: center;"><span class="badge-count">${s.jumlah_siswa} giliran</span></td>
             <td style="text-align: center;">${statusBadge}</td>
             <td class="action-buttons-cell" style="justify-content: center;">
               ${!isCurrentActive ? `
@@ -394,6 +397,7 @@
         b.addEventListener('click', (e) => {
           const id = Number(e.currentTarget.getAttribute('data-id'));
           window.dbStore.setActiveSesi(id);
+          this.selectedRaporSesiId = id;
           this.renderSesiTab();
           this.updateActiveSesiBadges();
         });
@@ -440,7 +444,7 @@
       const sesiList = window.dbStore.getAllSesi();
       const activeSesi = window.dbStore.getActiveSesi();
 
-      if (!this.selectedRaporSesiId) {
+      if (!sesiList.some(s=>s.id_sesi === this.selectedRaporSesiId)) {
         this.selectedRaporSesiId = activeSesi ? activeSesi.id_sesi : (sesiList[0] ? sesiList[0].id_sesi : 1);
       }
 
@@ -448,7 +452,7 @@
       if (selectRapor) {
         selectRapor.innerHTML = sesiList.map(s => {
           return `<option value="${s.id_sesi}" ${s.id_sesi === this.selectedRaporSesiId ? 'selected' : ''}>
-            ${s.nama_kelas} (${s.kode_sesi}) — ${s.jumlah_siswa} Siswa
+            ${escapeText(s.nama_kelas)} (${escapeText(s.kode_sesi)}) — ${s.jumlah_siswa} giliran
           </option>`;
         }).join('');
       }
@@ -469,7 +473,7 @@
       if (kpiMistakenSub) {
         kpiMistakenSub.textContent = report.mostMistakenItem.count > 0
           ? `${report.mostMistakenItem.count} kali salah dipilah (${report.mostMistakenItem.categoryName || 'Perhatikan Kategori'})`
-          : 'Semua siswa memilah dengan tepat!';
+          : report.mostMistakenItem.tip;
       }
 
       // Table Rekap Siswa
@@ -483,8 +487,8 @@
 
       tbody.innerHTML = report.studentList.map(s => {
         let certBadge = s.status_sertifikat === 'diklaim'
-          ? `<span class="badge-cert-status claimed"><i class="fa-solid fa-check"></i> Dicetak</span>`
-          : `<span class="badge-cert-status unclaimed"><i class="fa-solid fa-clock"></i> Belum Cetak</span>`;
+          ? `<span class="badge-cert-status claimed"><i class="fa-solid fa-check"></i> Diklaim</span>`
+          : `<span class="badge-cert-status unclaimed"><i class="fa-solid fa-clock"></i> Belum Diklaim</span>`;
 
         const rankDisplay = s.rank === 1
           ? `<span class="rank-badge rank-1"><i class="fa-solid fa-crown text-gold"></i> #1</span>`
@@ -502,7 +506,7 @@
                 <div style="width: 28px; height: 28px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; flex-shrink: 0;">
                   <i class="fa-solid fa-user"></i>
                 </div>
-                ${s.nama_siswa}
+                ${escapeText(s.nama_siswa)}
               </div>
             </td>
             <td><strong style="color: #059669; font-size: 0.95rem;">${s.skor_akhir.toLocaleString('id-ID')} PTS</strong></td>
@@ -519,10 +523,10 @@
             <td style="text-align: center;">${certBadge}</td>
             <td><span style="white-space: nowrap; font-size: 0.82rem; color: #64748b;"><i class="fa-regular fa-clock" style="margin-right: 4px;"></i>${s.waktu_bermain}</span></td>
             <td class="action-buttons-cell" style="justify-content: center;">
-              <button class="btn btn-sm btn-outline btn-view-student-log" data-id="${s.id_hasil}" data-name="${s.nama_siswa}" title="Lihat Rincian Pilah">
+              <button class="btn btn-sm btn-outline btn-view-student-log" data-id="${s.id_hasil}" data-name="${escapeText(s.nama_siswa)}" title="Lihat Rincian Pilah">
                 <i class="fa-solid fa-list-check"></i> Detail
               </button>
-              <button class="btn btn-sm btn-danger btn-delete-student" data-id="${s.id_hasil}" data-name="${s.nama_siswa}" data-score="${s.skor_akhir}" title="Hapus Data Siswa Ini">
+              <button class="btn btn-sm btn-danger btn-delete-student" data-id="${s.id_hasil}" data-name="${escapeText(s.nama_siswa)}" data-score="${s.skor_akhir}" title="Hapus Data Siswa Ini">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </td>
@@ -546,7 +550,7 @@
 
           const ok = await window.uiFeedback.confirm({
             title: 'Hapus Data Siswa Ini?',
-            message: `Data hasil bermain siswa <strong>${sName}</strong> (${Number(sScore).toLocaleString('id-ID')} PTS) beserta rincian log pilahnya akan dihapus permanen agar database tetap bersih.`,
+            message: `Data hasil bermain siswa <strong>${escapeText(sName)}</strong> (${Number(sScore).toLocaleString('id-ID')} PTS) beserta rincian log pilahnya akan dihapus permanen agar database tetap bersih.`,
             confirmText: 'Hapus Data',
             cancelText: 'Batal',
             type: 'danger'
@@ -555,7 +559,7 @@
           if (ok) {
             const res = window.dbStore.deleteHasilBermain(idHasil);
             if (res.success) {
-              window.uiFeedback.toast(`Data bermain "${sName}" berhasil dihapus dari database!`, 'success');
+              window.uiFeedback.toast(`Data bermain "${escapeText(sName)}" berhasil dihapus dari database!`, 'success');
               this.renderRaporTab();
               this.renderSesiTab();
               this.updateActiveSesiBadges();
@@ -577,22 +581,22 @@
       const logs = window.dbStore.getLogsByHasilId(idHasil);
 
       if (!logs || logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">Tidak ada rincian aksi pemilahan tercatat untuk siswa ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px; color:#64748b;">Tidak ada rincian aksi pemilahan tercatat untuk siswa ini.</td></tr>`;
       } else {
         tbody.innerHTML = logs.map((l, idx) => {
           const isBenar = (l.is_benar === 1);
           const iconStatus = isBenar
-            ? `<span class="text-green font-bold"><i class="fa-solid fa-circle-check"></i> Tepat (+100)</span>`
+            ? `<span class="text-green font-bold"><i class="fa-solid fa-circle-check"></i> Tepat${Number.isFinite(l.poin)?' (+'+l.poin+')':''}</span>`
             : `<span class="text-red font-bold"><i class="fa-solid fa-circle-xmark"></i> Salah</span>`;
 
           return `
             <tr>
               <td>${idx + 1}</td>
-              <td><strong>${l.nama_item}</strong></td>
-              <td>${l.kategori_dipilih}</td>
-              <td><strong class="text-green">${l.kategori_benar}</strong></td>
+              <td><strong>${escapeText(l.nama_item)}</strong></td>
+              <td>${escapeText(l.kategori_dipilih)}</td>
+              <td><strong class="text-green">${escapeText(l.kategori_benar)}</strong></td>
               <td>${iconStatus}</td>
-              <td><small class="text-muted">${!isBenar ? l.pesan_edukasi : 'Pilihan tepat!'}</small></td>
+              <td><small class="text-muted">${!isBenar ? escapeText(l.pesan_edukasi) : 'Pilihan tepat!'}</small></td>
             </tr>
           `;
         }).join('');
@@ -615,15 +619,15 @@
           <tr>
             <td style="text-align: center; color: #64748b; font-weight: 700;">${idx + 1}</td>
             <td>
-              <div style="font-weight: 700; color: #0f172a; font-size: 0.90rem;">${it.nama_item}</div>
+              <div style="font-weight: 700; color: #0f172a; font-size: 0.90rem;">${escapeText(it.nama_item)}</div>
               <small style="color: #94a3b8;">ID: #${it.id_item}</small>
             </td>
             <td><span class="badge-cat-pill cat-${it.category}">${it.categoryName}</span></td>
-            <td><span class="code-badge">${it.kode_model_3d}</span></td>
+            <td><span class="code-badge"><img width="42" height="42" alt="" src="assets/teman/${escapeText(it.kode_model_3d.slice(5))}.png"></span></td>
             <td style="text-align: center;"><strong style="color: #059669;">+${it.poin_dasar}</strong></td>
             <td>
               <div class="edu-quote-box">
-                <i class="fa-solid fa-quote-left" style="color: #3b82f6; margin-right: 4px;"></i>${it.pesan_edukasi_salah}
+                <i class="fa-solid fa-quote-left" style="color: #3b82f6; margin-right: 4px;"></i>${escapeText(it.pesan_edukasi_salah)}
               </div>
             </td>
             <td class="action-buttons-cell" style="justify-content: center;">
@@ -709,8 +713,8 @@
       const inputPoin = Number(document.getElementById('item-input-poin').value) || 100;
       const inputTip = document.getElementById('item-input-tip').value;
 
-      if (!inputNama.trim()) {
-        window.uiFeedback.toast('Nama item sampah tidak boleh kosong!', 'warning');
+      if (!inputNama.trim() || !inputTip.trim()) {
+        window.uiFeedback.toast('Isi nama benda dan pesan edukasi.', 'warning');
         return;
       }
 

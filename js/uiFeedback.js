@@ -1,3 +1,6 @@
+window.escapeText = value => String(value ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
+
 /* ==========================================================================
    uiFeedback.js - Modern Modal Confirmation, Alert Dialogs & Toast Notifications
    Menggantikan browser window.alert() dan window.confirm() dengan UI modern
@@ -141,7 +144,8 @@
       else if (type === 'danger') icon = '<i class="fa-solid fa-circle-exclamation text-red"></i>';
       else if (type === 'warning') icon = '<i class="fa-solid fa-triangle-exclamation text-gold"></i>';
 
-      toast.innerHTML = `${icon} <span>${message}</span>`;
+      toast.innerHTML = `${icon} <span></span>`;
+      toast.querySelector("span").textContent = message;
       container.appendChild(toast);
 
       setTimeout(() => {
